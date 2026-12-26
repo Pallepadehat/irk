@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>irk: get your iPhone's Bluetooth key for Home Assistant</title>
+<meta name="description" content="Get the Bluetooth key (IRK) of your iPhone, iPad or Apple Watch for Home Assistant. One command on your Mac, nothing to install.">
+<meta property="og:title" content="irk">
+<meta property="og:description" content="Get your iPhone's Bluetooth key for Home Assistant with one command.">
+<meta property="og:image" content="https://pallepadehat.github.io/irk/pick.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#start">Skip to the docs</a>
+<header class="hero">
+  <div class="wrap">
+    <img class="logo" src="logo.svg" alt="irk" width="292" height="124">
+    <h1>Your iPhone’s Bluetooth key, ready for Home Assistant</h1>
+    <p class="lead">Run one command on your Mac, pick your device and copy the key. It works for iPhone, iPad and Apple Watch, and there’s nothing to install.</p>
+    <div class="cmd"><pre><code>curl -fsSL https://raw.githubusercontent.com/Pallepadehat/irk/main/run.sh | sh</code></pre><button type="button" class="copy">Copy</button></div>
+    <p class="small">Needs macOS 13 or later. <a href="https://github.com/Pallepadehat/irk">View the source on GitHub</a></p>
+    <div class="term" id="demo" role="img" aria-label="Demo: choosing iPhone from a list of devices and getting its key"><pre aria-hidden="true"><b class="on">❯ iPhone</b>        <i>A1:B2:C3:D4:E5:02</i>
+  iPad          A1:B2:C3:D4:E5:01
+  Apple Watch   A1:B2:C3:D4:E5:03
+  iCloud devices…
+
+<span>↑↓ move   ⏎ select   q quit</span></pre></div>
+  </div>
+</header>
+<div class="wrap page">
+<nav aria-label="On this page"><ul>
+<li><a href="#start">Get your key</a></li>
+<li><a href="#home-assistant">Add it to Home Assistant</a></li>
+<li><a href="#icloud">iCloud devices</a></li>
+<li><a href="#problems">Fix a problem</a></li>
+<li><a href="#commands">Commands</a></li>
+<li><a href="#privacy">Privacy and safety</a></li>
+<li><a href="#how">How it works</a></li>
+</ul></nav>
+<main>
+
+<section id="start">
+<h2>Get your key</h2>
+<ol class="steps">
+<li><h3>Open Terminal on your Mac</h3><p>Press <kbd>⌘</kbd> <kbd>Space</kbd>, type <b>Terminal</b> and press <kbd>Return</kbd>.</p></li>
+<li><h3>Paste the command and press Return</h3><div class="cmd"><pre><code>curl -fsSL https://raw.githubusercontent.com/Pallepadehat/irk/main/run.sh | sh</code></pre><button type="button" class="copy">Copy</button></div></li>
+<li><h3>Pick your device</h3><p>Use the <kbd>↑</kbd> <kbd>↓</kbd> keys, then press <kbd>Return</kbd>. Not in the list? Choose <a href="#icloud">iCloud devices…</a> at the bottom.</p></li>
+<li><h3>Approve the macOS prompt</h3><p>macOS asks for your Mac password because the key is stored in your keychain. The prompt comes from macOS, and <code>irk</code> never sees your password.</p></li>
+<li><h3>Copy the key</h3><p>Press <kbd>Return</kbd> to copy it. A key is 32 characters long and looks like this:</p><pre class="plain"><code>fa72d49108b628e3557f991ac20e4d3c</code></pre></li>
+</ol>
+</section>
+
+<section id="home-assistant">
+<h2>Add it to Home Assistant</h2>
+<p>Home Assistant needs a Bluetooth adapter or a Bluetooth proxy, such as an ESP32, within range of your device.</p>
+<ol>
+<li>Open <b>Settings &gt; Devices &amp; services</b>.</li>
+<li>Select <b>Add integration</b> and search for <b>Private BLE Device</b>.</li>
+<li>Keep your iPhone or watch nearby with Bluetooth on.</li>
+<li>Paste the key and submit.</li>
+</ol>
+<p>You now have a device tracker that shows whether the device is home. See <a href="https://www.home-assistant.io/integrations/private_ble_device/">Home Assistant’s page about Private BLE Device</a> for what else it offers.</p>
+<h3>Using ESPresense instead</h3>
+<p>Use the same key with <code>irk:</code> in front of it, for example <code>irk:fa72d49108b628e3557f991ac20e4d3c</code>. The <a href="https://espresense.com/guides/enrolling-devices/">ESPresense guide</a> shows where it goes.</p>
+</section>
+
+<section id="icloud">
+<h2>iCloud devices</h2>
+<p>The list first shows devices whose pairing is stored on this Mac. Choose <b>iCloud devices…</b> to also find devices that only share your iCloud account.</p>
+<ol class="steps">
+<li><h3>Allow your terminal</h3><p>Only Apple’s own apps can read these records, so <code>irk</code> operates Apple’s Keychain Access app for you. The first time, macOS asks you to allow that. Turn on your terminal app under <b>System Settings &gt; Privacy &amp; Security &gt; Accessibility</b>.</p></li>
+<li><h3>Find your device by its address</h3><p>iCloud doesn’t store device names, so match the address instead. On the iPhone, iPad or watch, open <b>Settings &gt; General &gt; About</b> and look at <b>Bluetooth</b>.</p></li>
+<li><h3>Approve the prompt and copy the key</h3><p>Keychain Access opens and asks for your password. Then the key appears in your terminal as usual.</p></li>
+</ol>
+<p class="note"><b>Turn the permission off when you’re done.</b> Accessibility access lets anything you run in that terminal control your Mac.</p>
+</section>
+
+<section id="problems">
+<h2>Fix a problem</h2>
+<details><summary>My device isn’t in either list</summary><p>Check that the device uses the same iCloud account as your Mac. If it does, pair it with the Mac under <b>System Settings &gt; Bluetooth</b> and run the command again.</p></details>
+<details><summary>“macOS didn’t approve reading the key”</summary><p>The password prompt was cancelled, timed out or got the wrong password. Select the device again. Your Mac user may need to be an administrator.</p></details>
+<details><summary>“This record has no Remote IRK”</summary><p>That device never shared a key with your Mac, which is normal for many accessories. For an iPhone or watch, try its entry under <a href="#icloud">iCloud devices</a>.</p></details>
+<details><summary>Nothing happens after I allow Accessibility</summary><p>Quit your terminal app completely, open it again and rerun the command.</p></details>
+<details><summary>Home Assistant says the IRK doesn’t match any devices</summary><p>Home Assistant can’t see the device right now. Unlock it, bring it close to your Bluetooth adapter or proxy, and submit again. If it still fails, check that you picked the right device.</p></details>
+<details><summary>I converted the key myself and it doesn’t work</summary><p>macOS stores the key back to front. A plain base64 to hex conversion gives you the bytes in the wrong order. <code>irk</code> reverses them for you.</p></details>
+<p>Something else? <a href="https://github.com/Pallepadehat/irk/issues/new/choose">Open an issue</a>, but never include your key.</p>
+</section>
+
+<section id="commands">
+<h2>Commands</h2>
+<p>Most people only need the one-line command. To keep <code>irk</code> on your Mac or use it in scripts, build it from source. You need Swift 5.9 or later, which comes with Xcode.</p>
+<div class="cmd"><pre><code>git clone https://github.com/Pallepadehat/irk.git
+cd irk
+sudo make install</code></pre><button type="button" class="copy">Copy</button></div>
+<div class="scroll"><table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>irk</code></td><td>Pick a device and get its key</td></tr>
+<tr><td><code>irk list</code></td><td>List the devices stored on this Mac</td></tr>
+<tr><td><code>irk get "iPhone"</code></td><td>Print the key of one of those devices, by name or address</td></tr>
+<tr><td><code>irk decode file.xml</code></td><td>Print the key from a saved keychain record</td></tr>
+<tr><td><code>--base64</code></td><td>Print the key as base64 instead of hex</td></tr>
+</tbody></table></div>
+<p>To remove it, run <code>sudo make uninstall</code> in the same folder.</p>
+</section>
+
+<section id="privacy">
+<h2>Privacy and safety</h2>
+<ul>
+<li><b>Your key stays on your Mac.</b> <code>irk</code> makes no network requests and saves nothing.</li>
+<li><b>The command cleans up after itself.</b> It downloads <code>irk</code> to a temporary folder, checks the download, runs it and deletes it. You can <a href="https://github.com/Pallepadehat/irk/blob/main/run.sh">read the script</a> first.</li>
+<li><b>iCloud records pass through the clipboard.</b> <code>irk</code> removes the record straight away and restores any text you had copied. A clipboard manager may still keep a copy.</li>
+<li><b>Treat your key like a password.</b> Anyone who has it can recognise your device when it’s nearby.</li>
+</ul>
+</section>
+
+<section id="how">
+<h2>How it works</h2>
+<p>iPhones and Apple Watches change their Bluetooth address every few minutes so strangers can’t follow them. That also hides them from your own smart home.</p>
+<p>Devices you trust get an Identity Resolving Key, or IRK. With it, they can tell that a changing address belongs to you. Your Mac already has this key from pairing or from iCloud. <code>irk</code> finds it in your keychain and puts it in the format Home Assistant expects.</p>
+</section>
+</main>
+</div>
+<footer class="wrap"><p><a href="https://github.com/Pallepadehat/irk">GitHub</a> · <a href="https://github.com/Pallepadehat/irk/releases">Releases</a> · MIT license. Not affiliated with Apple or Home Assistant.</p></footer>
+<script src="demo.js"></script>
+</body>
+</html>
