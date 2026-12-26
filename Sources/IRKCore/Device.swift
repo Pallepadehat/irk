@@ -4,6 +4,8 @@ public struct Device: Equatable {
     public let account: String
     public let address: String
     public var name: String?
+    /// Stored only in iCloud, so it has to be read through Keychain Access.
+    public var isCloud = false
 
     public init(account: String, address: String, name: String? = nil) {
         self.account = account

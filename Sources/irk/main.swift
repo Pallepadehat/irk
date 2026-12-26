@@ -1,7 +1,7 @@
 import Foundation
 import IRKCore
 
-let version = "0.3.0"
+let version = "0.4.0"
 let usage = """
 irk \(version) - get a Bluetooth device's IRK for Home Assistant
 

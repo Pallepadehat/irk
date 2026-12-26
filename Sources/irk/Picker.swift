@@ -46,16 +46,31 @@ final class Picker {
     }
 
     private func start() throws -> IRK {
-        let devices = try wait(for: Background(Keychain.devices), minimumTicks: Style.introTicks) { [] }
-        guard !devices.isEmpty else { throw Failure(noDevices) }
+        let launchedKeychainAccess = !CloudKeychain.isRunning
+        var openedCloud = false
+        defer { if openedCloud && launchedKeychainAccess { CloudKeychain.quit() } }
 
-        var menu = Menu(count: devices.count)
+        var devices = try wait(for: Background(Keychain.devices), minimumTicks: Style.introTicks) { [] }
+        var menu = Menu(count: devices.count + 1)
         var message: String?
         while true {
-            let device = try choose(from: devices, menu: &menu, message: message)
-            let name = device.name ?? device.address
+            let choice = try choose(from: devices, offerCloud: !openedCloud, menu: &menu, message: message)
+            message = nil
             do {
-                let record = try wait(for: Background { try Keychain.record(for: device) }) {
+                guard let device = choice else {
+                    let found = try loadCloudDevices(excluding: devices)
+                    openedCloud = true
+                    message = found.isEmpty ? "No other devices in iCloud" : nil
+                    let firstNew = devices.count
+                    devices += found
+                    menu = Menu(count: devices.count)
+                    if !found.isEmpty { menu.move(firstNew) }
+                    continue
+                }
+                let name = device.name ?? device.address
+                let record = try wait(for: Background {
+                    try device.isCloud ? CloudKeychain.record(for: device) : Keychain.record(for: device)
+                }) {
                     [Style.color(name, Style.white, bold: true),
                      Style.color("Approve the macOS prompt to read its key", Style.muted)]
                 }
@@ -70,33 +85,71 @@ final class Picker {
         }
     }
 
-    private func choose(from devices: [Device], menu: inout Menu, message: String?) throws -> Device {
+    private func loadCloudDevices(excluding known: [Device]) throws -> [Device] {
+        if !CloudKeychain.isAllowed {
+            CloudKeychain.requestAccess()
+            while !CloudKeychain.isAllowed {
+                if screen.keys().contains(.quit) { throw Quit() }
+                frame([
+                    Style.color("Allow your terminal to use Keychain Access", Style.white, bold: true),
+                    Style.color("System Settings > Privacy & Security > Accessibility", Style.muted),
+                    "",
+                    Style.color("You can turn it off again afterwards.   q quit", Style.muted),
+                ])
+            }
+        }
+        let found = try wait(for: Background {
+            let names = Keychain.deviceNames()
+            return try CloudKeychain.devices().map { device in
+                var device = device
+                device.isCloud = true
+                device.name = names[device.address]
+                return device
+            }
+        }) { [Style.color("Looking in iCloud", Style.white, bold: true)] }
+        return found.filter { device in !known.contains { $0.address == device.address } }
+    }
+
+    /// Returns nil when the user asks for their iCloud devices.
+    private func choose(
+        from devices: [Device], offerCloud: Bool, menu: inout Menu, message: String?
+    ) throws -> Device? {
         let start = tick
-        let width = devices.map { ($0.name ?? "Unknown").count }.max() ?? 0
+        var rows = devices.map { (name: $0.name ?? ($0.isCloud ? "iCloud device" : "Unknown"), detail: $0.address) }
+        if offerCloud { rows.append((name: "iCloud devices…", detail: "")) }
+        let width = rows.map(\.name.count).max() ?? 0
+        guard !rows.isEmpty else { throw Failure(noDevices) }
+        // iCloud doesn't say which device is which, so point to where the address is shown.
+        let hasUnnamed = devices.contains { $0.isCloud && $0.name == nil }
         while true {
             for key in screen.keys() {
                 switch key {
                 case .up: menu.move(-1)
                 case .down: menu.move(1)
-                case .enter: return devices[menu.selected]
+                case .enter: return menu.selected < devices.count ? devices[menu.selected] : nil
                 case .quit: throw Quit()
                 case .other: break
                 }
             }
             let age = tick - start
-            let range = menu.visible(limit: screen.rows - (showsLogo ? 12 : 5))
+            let range = menu.visible(limit: screen.rows - (showsLogo ? 13 : 6))
             var body = range.map { index -> String in
                 let slide = 8 - (age - (index - range.lowerBound) * 2) * 2
                 guard slide < 8 else { return "" }
-                let name = (devices[index].name ?? "Unknown").padding(toLength: width, withPad: " ", startingAt: 0)
+                let name = rows[index].name.padding(toLength: width, withPad: " ", startingAt: 0)
                 let selected = index == menu.selected
                 return String(repeating: " ", count: max(slide, 0))
                     + (selected ? Style.color("❯ ", Style.accent, bold: true) : "  ")
                     + Style.color(name, selected ? Style.white : 248, bold: selected)
-                    + "   " + Style.color(devices[index].address, selected ? Style.accent : 239)
+                    + "   " + Style.color(rows[index].detail, selected ? Style.accent : 239)
             }
-            body += ["", message.map { Style.color($0, 221) }
-                ?? Style.color("↑↓ move   ⏎ select   q quit", Style.muted)]
+            body.append("")
+            if let message {
+                body.append(Style.color(message, 221))
+            } else if hasUnnamed {
+                body.append(Style.color("Match the address in Settings > General > About > Bluetooth", Style.muted))
+            }
+            body.append(Style.color("↑↓ move   ⏎ select   q quit", Style.muted))
             frame(body)
         }
     }

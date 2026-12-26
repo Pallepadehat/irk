@@ -51,7 +51,7 @@ enum Keychain {
         throw Failure("keychain: \(message) (\(status))")
     }
 
-    private static func deviceNames() -> [String: String] {
+    static func deviceNames() -> [String: String] {
         let process = Process()
         let pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
