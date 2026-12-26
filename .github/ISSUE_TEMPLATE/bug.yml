@@ -20,6 +20,6 @@ body:
     id: versions
     attributes:
       label: macOS version and irk version
-      placeholder: macOS 26.1, irk 0.1.0
+      placeholder: macOS 26.1, irk 0.3.0
     validations:
       required: true
