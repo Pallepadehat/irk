@@ -44,6 +44,9 @@ enum Keychain {
 
     private static func check(_ status: OSStatus) throws {
         guard status != errSecSuccess else { return }
+        if status == errSecUserCanceled || status == errSecAuthFailed {
+            throw Failure("macOS didn't approve reading the key. Try again")
+        }
         let message = SecCopyErrorMessageString(status, nil) as String? ?? "unknown error"
         throw Failure("keychain: \(message) (\(status))")
     }

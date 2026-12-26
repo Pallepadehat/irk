@@ -67,4 +67,23 @@ final class IRKCoreTests: XCTestCase {
         XCTAssertEqual(parseDeviceNames(json), ["AA:BB:CC:DD:EE:FF": "Watch"])
         XCTAssertEqual(parseDeviceNames(Data("nope".utf8)), [:])
     }
+
+    func testParsesKeys() {
+        XCTAssertEqual(parseKeys(Array("\u{1B}[A\u{1B}OBjk\rqx".utf8)), [.up, .down, .down, .up, .enter, .quit, .other])
+        XCTAssertEqual(parseKeys(Array("\u{1B}[1;2A\u{1B}[3~".utf8)), [.up, .other])
+        XCTAssertEqual(parseKeys([0x1B]), [.quit])
+        XCTAssertEqual(parseKeys([0x03]), [.quit])
+    }
+
+    func testMenuWrapsAndScrolls() {
+        var menu = Menu(count: 5)
+        XCTAssertEqual(menu.visible(limit: 3), 0..<3)
+        menu.move(-1)
+        XCTAssertEqual(menu.selected, 4)
+        XCTAssertEqual(menu.visible(limit: 3), 2..<5)
+        XCTAssertEqual(menu.visible(limit: 9), 0..<5)
+        menu.move(1)
+        XCTAssertEqual(menu.selected, 0)
+        XCTAssertEqual(menu.visible(limit: -4), 0..<1)
+    }
 }
