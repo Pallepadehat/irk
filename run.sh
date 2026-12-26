@@ -13,7 +13,10 @@ main() {
     [ "$(uname -s)" = Darwin ] || fail "this only works on macOS"
     [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 13 ] || fail "macOS 13 or later is required"
 
-    url=https://github.com/Pallepadehat/irk/releases/latest/download
+    # Look up the release once, so both files come from the same one.
+    repo=https://github.com/Pallepadehat/irk
+    latest=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$repo/releases/latest") || fail "download failed"
+    url=$repo/releases/download/${latest##*/}
     dir=$(mktemp -d)
     trap 'rm -rf "$dir"' EXIT
     trap 'exit 130' INT
