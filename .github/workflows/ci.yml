@@ -1,0 +1,16 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        target: [build, test]
+    steps:
+      - uses: actions/checkout@v4
+      - run: make ${{ matrix.target }}
