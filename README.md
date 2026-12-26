@@ -22,9 +22,13 @@ In Home Assistant, add the [Private BLE Device](https://www.home-assistant.io/in
 
 ## My device isn't listed
 
-`irk` lists devices whose Bluetooth pairing is stored in your Mac's system keychain. If yours is missing, pair it with this Mac in **System Settings > Bluetooth**.
+Choose **iCloud devices…** at the bottom of the list. This finds devices that were never paired with this Mac, as long as they use the same iCloud account.
 
-Some devices only have a record in iCloud, which Apple doesn't let other apps read. For those, follow [Home Assistant's steps](https://www.home-assistant.io/integrations/private_ble_device/#on-macos), copy the XML, and run `pbpaste | irk decode` with [irk installed](#keep-it-installed).
+Apple only lets its own apps read iCloud records, so `irk` operates Keychain Access for you. The first time, macOS asks you to allow your terminal under **System Settings > Privacy & Security > Accessibility**. That lets anything you run in the terminal control your Mac, so turn it off again afterwards if you don't need it.
+
+iCloud doesn't say which device is which. Match the address with the one on your device, under **Settings > General > About > Bluetooth**.
+
+Still missing? Pair the device with this Mac in **System Settings > Bluetooth**.
 
 ## Hex and base64
 
@@ -34,6 +38,7 @@ Some devices only have a record in iCloud, which Apple doesn't let other apps re
 
 - `irk` itself makes no network requests and writes nothing to disk. Only [`run.sh`](run.sh) goes online, to download `irk` from this repo's [releases](https://github.com/Pallepadehat/irk/releases). GitHub Actions builds those from the public source.
 - macOS asks for your approval before `irk` can read a key.
+- For iCloud devices, the record passes through the clipboard for a moment. `irk` then removes it and restores any text you had copied. Clipboard managers may still keep a copy.
 - Treat an IRK like a password. Anyone who has it can recognise your device nearby. Don't post it in an issue.
 
 ## Keep it installed
